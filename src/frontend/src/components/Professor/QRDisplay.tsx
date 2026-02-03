@@ -9,8 +9,9 @@ interface QRDisplayProps {
 export function QRDisplay({ sessionId }: QRDisplayProps) {
   const [qrCode, setQrCode] = useState('');
   const [type, setType] = useState<'entrada' | 'saida'>('entrada');
-  const [timeRemaining, setTimeRemaining] = useState(60);
+  const [timeRemaining, setTimeRemaining] = useState(20);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [qrSize, setQrSize] = useState(400);
 
   useEffect(() => {
     const socket = connectSocket();
@@ -19,7 +20,7 @@ export function QRDisplay({ sessionId }: QRDisplayProps) {
     const handleQRUpdated = (data: any) => {
       setQrCode(data.qrCode);
       setType(data.type);
-      setTimeRemaining(60);
+      setTimeRemaining(20);
     };
 
     onQRUpdated(handleQRUpdated);
@@ -37,6 +38,42 @@ export function QRDisplay({ sessionId }: QRDisplayProps) {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    const calculateQrSize = () => {
+      if (document.fullscreenElement) {
+        const screenHeight = window.innerHeight;
+        const screenWidth = window.innerWidth;
+        // Reserva espaço para header, timer e margens (aproximadamente 200px)
+        const availableHeight = screenHeight - 200;
+        const availableWidth = screenWidth - 80;
+        const maxSize = Math.min(availableHeight, availableWidth);
+        setQrSize(Math.max(maxSize, 300));
+        setIsFullscreen(true);
+      } else {
+        setQrSize(400);
+        setIsFullscreen(false);
+      }
+    };
+
+    const handleFullscreenChange = () => {
+      calculateQrSize();
+    };
+
+    const handleResize = () => {
+      if (document.fullscreenElement) {
+        calculateQrSize();
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
   const handleFullscreen = () => {
     const element = document.getElementById('qr-display-container');
     if (!isFullscreen && element) {
@@ -49,24 +86,33 @@ export function QRDisplay({ sessionId }: QRDisplayProps) {
   };
 
   return (
-    <div id="qr-display-container" className="bg-white rounded-lg shadow-lg p-8 text-center">
+    <div
+      id="qr-display-container"
+      className={`bg-white text-center ${
+        isFullscreen
+          ? 'min-h-screen flex flex-col justify-center items-center p-4'
+          : 'rounded-lg shadow-lg p-8'
+      }`}
+    >
       <button
         onClick={handleFullscreen}
-        className="mb-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm"
+        className={`px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition ${
+          isFullscreen ? 'absolute top-4 right-4 text-sm' : 'mb-4 text-sm'
+        }`}
       >
-        {isFullscreen ? '📋 Sair de Tela Cheia' : '🖥️ Tela Cheia (F11)'}
+        {isFullscreen ? '✕ Sair' : '🖥️ Tela Cheia'}
       </button>
 
-      <h2 className="text-2xl font-bold text-gray-800 mb-4">
+      <h2 className={`font-bold text-gray-800 ${isFullscreen ? 'text-4xl mb-4' : 'text-2xl mb-4'}`}>
         QR Code de <span className="text-blue-600">{type.toUpperCase()}</span>
       </h2>
 
       {qrCode ? (
-        <div className="flex flex-col items-center gap-6 mb-6">
-          <div className="bg-gray-100 p-8 rounded-lg">
+        <div className="flex flex-col items-center gap-4">
+          <div className={`bg-gray-100 rounded-lg ${isFullscreen ? 'p-4' : 'p-8'}`}>
             <QRCode
               value={qrCode}
-              size={400}
+              size={qrSize}
               level="H"
               includeMargin={true}
               renderAs="canvas"
@@ -74,14 +120,15 @@ export function QRDisplay({ sessionId }: QRDisplayProps) {
           </div>
 
           <div className="text-center">
-            <p className="text-4xl font-bold text-red-600 mb-2">⏱️ {timeRemaining}s</p>
-            <p className="text-gray-600">Código expira em {timeRemaining} segundos</p>
+            <p className={`font-bold text-red-600 ${isFullscreen ? 'text-6xl' : 'text-4xl'}`}>
+              ⏱️ {timeRemaining}s
+            </p>
           </div>
 
-          <div className="w-full bg-gray-200 rounded-full h-2">
+          <div className={`bg-gray-200 rounded-full h-3 ${isFullscreen ? 'w-full max-w-2xl' : 'w-full'}`}>
             <div
-              className="bg-blue-600 h-2 rounded-full transition-all"
-              style={{ width: `${(timeRemaining / 60) * 100}%` }}
+              className="bg-blue-600 h-3 rounded-full transition-all"
+              style={{ width: `${(timeRemaining / 20) * 100}%` }}
             ></div>
           </div>
         </div>
@@ -92,9 +139,6 @@ export function QRDisplay({ sessionId }: QRDisplayProps) {
         </div>
       )}
 
-      <p className="text-gray-600 text-sm">
-        O código é renovado automaticamente a cada 20 segundos
-      </p>
     </div>
   );
 }
