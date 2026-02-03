@@ -50,6 +50,11 @@ export const attendanceAPI = {
 
   getStudentHistory: (studentId: string) =>
     apiClient.get(`/attendance/history/${studentId}`),
+
+  exportSessionAttendance: (sessionId: string) =>
+    apiClient.get(`/attendance/${sessionId}/export`, {
+      responseType: 'blob',
+    }),
 };
 
 // Auth APIs

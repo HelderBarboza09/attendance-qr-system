@@ -11,6 +11,33 @@ export function AttendanceList({ sessionId }: AttendanceListProps) {
   const [summary, setSummary] = useState<SessionSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const handleExport = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const response = await attendanceAPI.exportSessionAttendance(sessionId);
+
+      // Create blob and download
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      const now = new Date();
+      const dateStr = now.toISOString().split('T')[0];
+      link.href = url;
+      link.download = `attendance-${sessionId}-${dateStr}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      setExportError('Erro ao exportar presença. Tente novamente.');
+      console.error(err);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   useEffect(() => {
     const fetchAttendance = async () => {
@@ -66,7 +93,32 @@ export function AttendanceList({ sessionId }: AttendanceListProps) {
 
   return (
     <div className="bg-white rounded-lg shadow-lg p-6">
-      <h3 className="text-xl font-bold text-gray-800 mb-4">Presença em Tempo Real</h3>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-xl font-bold text-gray-800">Presença em Tempo Real</h3>
+        <button
+          onClick={handleExport}
+          disabled={exporting || !summary || summary.total === 0 || loading}
+          className="bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white px-4 py-2 rounded-lg font-medium flex items-center gap-2 transition"
+        >
+          {exporting ? (
+            <>
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+              Exportando...
+            </>
+          ) : (
+            <>
+              <span>📥</span>
+              Exportar Excel
+            </>
+          )}
+        </button>
+      </div>
+
+      {exportError && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+          {exportError}
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div className="bg-blue-50 rounded-lg p-4 text-center">

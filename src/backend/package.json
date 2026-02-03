@@ -20,7 +20,8 @@
     "socket.io": "^4.7.2",
     "express-rate-limit": "^7.1.5",
     "geolib": "^3.3.4",
-    "axios": "^1.6.2"
+    "axios": "^1.6.2",
+    "exceljs": "^4.4.0"
   },
   "devDependencies": {
     "typescript": "^5.3.3",

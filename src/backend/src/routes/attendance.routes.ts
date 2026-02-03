@@ -18,6 +18,12 @@ router.post('/scan', verifyToken, requireRole('student'), qrScanLimiter, Attenda
 router.get('/:sessionId', verifyToken, requireRole('professor'), AttendanceController.getSessionAttendance);
 
 /**
+ * GET /api/attendance/:sessionId/export
+ * Export session attendance as Excel (professors only)
+ */
+router.get('/:sessionId/export', verifyToken, requireRole('professor'), AttendanceController.exportSessionAttendance);
+
+/**
  * GET /api/attendance/history/:studentId
  * Get student's attendance history
  */

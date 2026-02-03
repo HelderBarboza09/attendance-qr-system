@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { QRService } from '../services/qrService.js';
 import { GeoService } from '../services/geoService.js';
 import { AttendanceService } from '../services/attendanceService.js';
+import { ExcelService } from '../services/excelService.js';
 import { validateLocation } from '../utils/validators.js';
 
 export class AttendanceController {
@@ -185,6 +186,51 @@ export class AttendanceController {
     } catch (error: any) {
       console.error('Error getting student history:', error);
       res.status(500).json({ error: 'Erro ao obter histórico' });
+    }
+  }
+
+  /**
+   * Export session attendance as Excel
+   */
+  static async exportSessionAttendance(
+    req: Request,
+    res: Response
+  ): Promise<void> {
+    try {
+      const { sessionId } = req.params;
+
+      // Verify session exists
+      const session = await QRService.getSessionById(sessionId);
+      if (!session) {
+        res.status(404).json({ error: 'Sessão não encontrada' });
+        return;
+      }
+
+      // Check authorization - only professor can export
+      if (req.user?.uid !== session.professorId) {
+        res.status(403).json({
+          error: 'Apenas o professor pode exportar a presença',
+        });
+        return;
+      }
+
+      // Generate Excel file
+      const buffer = await ExcelService.generateAttendanceReport(sessionId);
+
+      // Set response headers
+      const filename = `attendance-${sessionId}-${new Date().toISOString().split('T')[0]}.xlsx`;
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', buffer.length);
+
+      // Send file
+      res.send(buffer);
+    } catch (error: any) {
+      console.error('Error exporting attendance:', error);
+      res.status(500).json({ error: 'Erro ao exportar presença' });
     }
   }
 }
