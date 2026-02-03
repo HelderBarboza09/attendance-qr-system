@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { auth } from '../config/firebase.js';
+import { auth, db } from '../config/firebase.js';
 
 declare global {
   namespace Express {
@@ -59,27 +59,44 @@ export function requireRole(role: 'professor' | 'student') {
         return;
       }
 
+      console.log('requireRole: Checking user', req.user.uid, 'for role', role);
+
       // Get user role from Firestore
-      const userDoc = await (await import('../config/firebase.js')).db
+      const userDoc = await db
         .collection('users')
         .doc(req.user.uid)
         .get();
 
+      console.log('requireRole: Document exists?', userDoc.exists);
+
       const userData = userDoc.data();
+      console.log('requireRole: User data:', userData);
+
       if (!userData) {
-        res.status(404).json({ error: 'Usuário não encontrado' });
+        console.log('requireRole: User not found in Firestore');
+        res.status(404).json({ error: 'Usuário não encontrado no banco de dados. Faça logout e login novamente.' });
         return;
       }
 
       if (userData.role !== role) {
-        res.status(403).json({ error: `Acesso negado. Requer role: ${role}` });
+        console.log('requireRole: Role mismatch. Expected:', role, 'Got:', userData.role);
+        res.status(403).json({ error: `Acesso negado. Requer role: ${role}. Seu role atual: ${userData.role}` });
         return;
       }
 
+      console.log('requireRole: Access granted');
       next();
     } catch (error: any) {
-      console.error('Role check error:', error);
-      res.status(500).json({ error: 'Erro ao verificar permissões' });
+      console.error('Role check error:', {
+        message: error.message,
+        code: error.code,
+        stack: error.stack,
+        uid: req.user?.uid
+      });
+      res.status(500).json({
+        error: 'Erro ao verificar permissões',
+        details: process.env.NODE_ENV === 'development' ? error.message : undefined
+      });
     }
   };
 }
