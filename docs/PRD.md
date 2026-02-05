@@ -3,8 +3,9 @@
 ## Attendance QR System
 
 **Data:** 2026-02-02
-**Versão:** 1.0 MVP
-**Status:** Planejamento
+**Versão:** 2.0 (Multi-Class System)
+**Status:** Ready for Deployment - Bug Fixes em progresso
+**Última atualização:** 2026-02-04 (Excel parsing com hyperlinks + removeAllStudents)
 
 ---
 
@@ -100,16 +101,25 @@ Mensagem de erro: "Use seu email UFPI (nome@ufpi.edu.br)"
 
 ### RF-2: Gerenciar Disciplinas (Professor)
 
-- [ ] Professor cria nova disciplina (nome, código, semestre)
-- [ ] Professor adiciona lista de alunos (upload CSV ou inserção manual)
-- [ ] Professor edita informações da disciplina
-- [ ] Professor lista todas suas disciplinas
-- [ ] Professor remove disciplina (soft delete, não apaga dados)
+- [x] Professor cria nova disciplina (nome, código, semestre)
+- [x] Professor adiciona lista de alunos (upload Excel com tratamento de hyperlinks)
+- [x] Professor edita informações da disciplina
+- [x] Professor lista todas suas disciplinas
+- [x] Professor remove disciplina (soft delete, não apaga dados)
+- [x] Professor remove todos alunos de uma disciplina em massa
+- [x] Professor remove aluno individual da disciplina
 
 **Critério de Sucesso:**
-- Criação de disciplina em <1 minuto
-- Upload CSV com até 100 alunos funciona
-- Alunos adicionados recebem acesso automaticamente
+- ✅ Criação de disciplina em <1 minuto
+- ✅ Upload Excel com até 100+ alunos funciona (incluindo hyperlinks)
+- ✅ Alunos adicionados recebem acesso automaticamente
+- ✅ Remoção em massa de alunos funciona corretamente
+- ✅ Parser Excel trata hyperlinks, rich text e fórmulas
+
+**Melhorias v2.0:**
+- Suporte a múltiplas disciplinas por sessão
+- Gerenciamento avançado de alunos
+- Endpoints RESTful para CRUD de disciplinas
 
 ---
 
@@ -185,14 +195,14 @@ Mensagem de erro: "Use seu email UFPI (nome@ufpi.edu.br)"
 
 - [ ] Relatório por disciplina (total de aulas, presentes, taxa %)
 - [ ] Relatório por aluno (suas presenças em todas disciplinas)
-- [ ] Exportar em CSV/Excel
+- [x] Exportar em CSV/Excel
 - [ ] Visualizar por período (mês, semestre)
 - [ ] Filtrar por aluno ou data
 
 **Critério de Sucesso:**
-- Dados de relatório são precisos
-- Export em Excel abre corretamente
-- Carrega em <3 segundos mesmo com 200+ alunos
+- ✅ Dados de relatório são precisos
+- ✅ Export em Excel abre corretamente
+- [ ] Carrega em <3 segundos mesmo com 200+ alunos
 
 ---
 
@@ -282,21 +292,48 @@ Mensagem de erro: "Use seu email UFPI (nome@ufpi.edu.br)"
 
 ---
 
-## Roadmap
+---
+
+## Histórico de Versões
+
+### v2.0 - 2026-02-04 (Multi-Class System)
+**Status:** Ready for Deployment
+
+**Novas Features:**
+- ✅ Gerenciamento completo de múltiplas disciplinas
+- ✅ Importação em massa de alunos via Excel
+- ✅ Endpoints para CRUD de disciplinas e matrículas
+- ✅ Exportação de relatórios em múltiplas abas (um aluno por aba)
+- ✅ Sistema de papéis (professor/aluno)
+
+**Bug Fixes - 2026-02-04:**
+- ✅ **Parser Excel:** Agora trata hyperlinks, rich text e fórmulas corretamente
+  - Evita retorno de `[object Object]` em células com hyperlinks
+  - Suporta múltiplos formatos de ExcelJS
+  - Recupera todos os 64 alunos na importação (antes apenas 60)
+- ✅ **Remove All Students:** Novo endpoint para limpar alunos em massa
+  - DELETE `/api/courses/:courseId/students`
+  - Soft-deletes (muda status para 'dropped')
+  - Permite re-importar alunos após remoção
+
+**Commits:**
+- `1dbb155` - fix: melhorar parsing de Excel com hyperlinks e adicionar removeAllStudents
+- `dea3a6b` - feat: add Excel export for attendance reports
+- `5409082` - feat(QRDisplay): QR maximizado em tela cheia e timer de 20s
 
 ### v1.0 (MVP) - Fevereiro 2026
-- QR generation + scanning
-- Presença em tempo real
-- Relatórios básicos
-- Deploy inicial
+- ✅ QR generation + scanning
+- ✅ Presença em tempo real
+- ✅ Relatórios básicos
+- ✅ Deploy inicial
 
-### v1.1 - Março 2026
+### v1.1 - Março 2026 (planejado)
 - UX refinements
 - Mobile optimization
 - Performance tuning
-- Bug fixes
+- Bug fixes adicionais
 
-### v2.0 - Abril+ 2026
+### v2.1+ - Abril+ 2026 (planejado)
 - Integração com sistema acadêmico
 - Notificações de ausência
 - Análise de padrões
